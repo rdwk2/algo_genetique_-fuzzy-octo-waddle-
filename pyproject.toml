@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 version = "0.1"
 name = "algo_genetique"
-requires-python = ">=3.9"
+requires-python = ">=3.12"
 maintainers = [
   { name = "Mathis Mercier", email = "mathis.mercier@etu.univ-savoie.fr" },
 ]
@@ -18,3 +18,17 @@ Repository = "https://github.com/rdwk2/algo_genetique_-fuzzy-octo-waddle-"
 
 [project.scripts]
 algo_genetique = "algo_genetique.__main__:main"
+
+[project.optional-dependencies]
+dev = ["mypy>=1.10"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+files = ["src"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false

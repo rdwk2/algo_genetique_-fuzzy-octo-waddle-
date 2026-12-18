@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from algo_genetique.individue import Individue
+from algo_genetique.individu import Individu
 
 # faire un coupe de signe + mantisse + exposant en 3 partie choisit aleatoirement et selectionner
 #  père   mère
@@ -10,6 +10,7 @@ from algo_genetique.individue import Individue
 
 
 class Crossover(ABC):
-
     @abstractmethod
-    def doCrossover(self, ind1: Individue, ind2: Individue) -> tuple[Individue, Individue]: ...
+    def do_crossover(
+        self, ind1: Individu, ind2: Individu
+    ) -> tuple[Individu, Individu]: ...

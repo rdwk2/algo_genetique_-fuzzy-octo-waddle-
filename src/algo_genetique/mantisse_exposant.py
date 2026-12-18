@@ -1,57 +1,80 @@
+import math
+
 from algo_genetique.chromosome import Chromosome
 from algo_genetique.codage import Codage
-from algo_genetique.coordonnee import Coordonnee
-from algo_genetique.fenetre import Fenetre
-
-
-class ChromosomeMantisseExposant(Chromosome):
-    def __init__(self, signe: str, mantisse: str, exposant: str) -> None:
-        self.signe = signe
-        self.mantisse = mantisse
-        self.exposant = exposant
-
-    def __str__(self) -> str:
-        return f"(signe = {self.signe}, mantisse = {self.mantisse}, exposant = {self.exposant})"
 
 
 class MantisseExposant(Codage):
-    def code(self, coordonnee: Coordonnee) -> ChromosomeMantisseExposant:
-        x = coordonnee.coordonne
-        signe = "1" if x < 0 else "0"
-        x = abs(x)
-        str_x = str(x)
-        exp = 0
-        if "e" in str_x:
-            str_x, str_exp = str_x.split("e")
-            exp = int(str_exp)
-        left, right = str_x.split(".")
-        mantisse = bin(int(left + right))[2:]
-        exposant = bin(-exp + len(right))[2:]
+    PRECISIONS = (1, 32,1, 8)
+    def code(self, valeur: float) -> Chromosome:
+        signe = "1" if valeur < 0 else "0"
+        valeur = abs(valeur)
+        str_valeur = f"{valeur:.8e}"
+        left,right = str_valeur.split("e")
+        exp_val = int(right)
+        signe_exp = "1" if exp_val < 0 else "0"
+        mantisse_left,mantisse_right = left.split(".")
+        mant_val = int(mantisse_left + mantisse_right)
 
-        if len(mantisse) < 59:
-            mantisse = "0"*(59 - len(mantisse)) + mantisse
-        if len(exposant) < 4:
-            exposant = "0"*(4 - len(mantisse)) + exposant
+        exposant = bin(abs(exp_val))[2:].zfill(8)
+        mantisse = bin(mant_val)[2:].zfill(32)
 
-        return ChromosomeMantisseExposant(signe, mantisse, exposant)
+        return Chromosome(list(self.PRECISIONS), [signe, mantisse, signe_exp,exposant])
 
-    def decode(self, chromosome: Chromosome, fenetre: Fenetre) -> Coordonnee:
-        if not isinstance(chromosome, ChromosomeMantisseExposant):
-                raise TypeError(
-                    "Le chromosome doit être de type ChromosomeMantisseExposant"
-                )
-        signe = int(chromosome.signe,2)
-        mantisse = int(chromosome.mantisse,2)
-        exposant = int(chromosome.exposant,2)
-        value = (-1)**signe* mantisse * 10 **(-exposant)
-        return Coordonnee(coordonne=value,fenetre=fenetre)
+    def decode(self, chromosome: Chromosome) -> float:
+        if chromosome.precisions != list(self.PRECISIONS):
+            raise ValueError(
+                f"Format {chromosome.precisions} reçu, {self.PRECISIONS} attendu"
+            )
+
+        signe_bit, mantisse_bits, signe_exp_bit, exposant_bits = chromosome.genes
+        signe = -1.0 if signe_bit == "1" else 1.0
+        mantisse = int(mantisse_bits, 2)
+        exposant = int(exposant_bits, 2)
+
+        if mantisse == 0:
+            return 0.0
+
+        exp_signe = -exposant if signe_exp_bit == "1" else exposant
+        nb_chiffres = len(str(mantisse))
+        return signe * mantisse * (10.0 ** (exp_signe - (nb_chiffres - 1)))
+
+    # def code(self, valeur: float) -> Chromosome:
+
+    #     signe = "1" if valeur < 0 else "0"
+    #     valeur = abs(valeur)
+    #     str_valeur = f"{valeur:.15f}".rstrip("0")
+    #     left, right = str_valeur.split(".")
+    #     mantisse = bin(int(left + right))[2:]
+    #     exposant = bin(len(right))[2:]
+
+    #     if len(mantisse) < 59:
+    #         mantisse = "0" * (59 - len(mantisse)) + mantisse
+    #     if len(exposant) < 4:
+    #         exposant = "0" * (4 - len(exposant)) + exposant
+
+    #     return Chromosome(list(self.PRECISIONS), [signe, mantisse, exposant])
+
+    # def decode(self, chromosome: Chromosome) -> float:
+    #     if chromosome.precisions != list(self.PRECISIONS):
+    #                 raise ValueError(
+    #                     f"Format {chromosome.precisions} reçu, {self.PRECISIONS} attendu"
+    #                 )
+
+
+    #     signe = -1.0 if  chromosome.genes[0] == "1" else 1.0
+    #     mantisse = int(chromosome.genes[1], 2)
+    #     exposant = int(chromosome.genes[2], 2)
+    #     value = signe *  mantisse * 10.0 ** (-exposant)
+    #     return value
+
 
 if __name__ == "__main__":
     m = MantisseExposant()
-    f = Fenetre(-10, 10)
-    x = 0.00123456789123
-    c = Coordonnee(x, f)
-    ch = m.code(c)
-    print(ch)
-    c1 = m.decode(ch,f)
-    print(x,c1.coordonne,x == c1.coordonne)
+    values = [3.14, -7.5, 1e-05, 0.0, 2.0, 0.0012345678912345677]
+    for v in values:
+        print(v)
+        ch = m.code(v)
+        print(ch)
+        c1 = m.decode(ch)
+        print(c1, math.isclose(v,c1))
