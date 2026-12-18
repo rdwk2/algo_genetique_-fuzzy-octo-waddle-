@@ -1,11 +1,12 @@
-
-
 from abc import ABC, abstractmethod
 
-from algo_genetique.individue import Individue
+from algo_genetique.individu import Individu
 
 
 class Selection(ABC):
-
     @abstractmethod
-    def select(self, parent: tuple[Individue, Individue], child: tuple[Individue, Individue]) -> tuple[Individue, Individue]: ...
+    def select(
+        self,
+        parent: tuple[Individu, Individu],
+        child: tuple[Individu, Individu],
+    ) -> tuple[Individu, Individu]: ...
